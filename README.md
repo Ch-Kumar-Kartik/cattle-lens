@@ -18,18 +18,31 @@ vaccination records. The `frontend/` directory contains the Next.js client.
 
 ## Architecture
 
-```text
-Next.js frontend
-        |
-        | multipart image upload and JSON requests
-        v
-FastAPI API
-        |
-        +-- routes: HTTP validation, authentication, responses
-        +-- classifier: Pillow preprocessing and PyTorch inference
-        +-- SQLAlchemy: users, history, and cattle-care records
-        v
-SQLite locally or PostgreSQL in production
+```mermaid
+flowchart TD
+    user([User in browser])
+    web["<b>Frontend</b> · Next.js<br/>Login · Detect · History · Care tools"]
+    ext["Vet finder services<br/>ipapi.co · Google Maps"]
+
+    subgraph api["Backend · FastAPI"]
+        auth["<b>Auth</b><br/>register, login, JWT"]
+        predict["<b>Predictions</b><br/>upload, history"]
+        care["<b>Cattle care</b><br/>profiles, diet, vaccines"]
+        model["<b>Classifier</b><br/>ResNet-18, 8 breeds"]
+    end
+
+    db[("<b>Database</b><br/>SQLite (local)<br/>PostgreSQL (production)")]
+
+    user --> web
+    web -. "Care tools page" .-> ext
+    web -- "email + password" --> auth
+    web -- "image + token" --> predict
+    web -- "JSON + token" --> care
+    predict -- "image" --> model
+    model -- "top 3 breeds" --> predict
+    auth --> db
+    predict --> db
+    care --> db
 ```
 
 The model is loaded once during the FastAPI lifespan. Uploaded images are
